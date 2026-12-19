@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"skillatlas/internal/achievement/conditions"
 	"skillatlas/internal/activity"
+	"skillatlas/internal/apiutil"
 )
 
 // 在改变成长事实的原事务内追加解锁或取消不再满足条件的佩戴。
@@ -49,6 +51,34 @@ func ReconcileTitles(ctx context.Context, tx pgx.Tx, user, cause string) error {
 					return err
 				}
 			}
+		}
+	}
+	return nil
+}
+
+// 历史专注可使已有称号首次达标。只处理存在未解锁父级等级条件的账号，
+// 复用正常解锁事务，保留已有证据，不补写专注、经验或历史升级事件。
+func ReconcileInheritedTitles(ctx context.Context, db *pgxpool.Pool) error {
+	var users []string
+	err := db.QueryRow(ctx, `SELECT ARRAY(
+        SELECT DISTINCT t.user_id::text FROM titles t
+        CROSS JOIN LATERAL jsonb_array_elements(t.conditions_json->'all') c
+        JOIN skills s ON s.parent_skill_id::text=c->>'skill_id'
+        WHERE t.user_id=s.user_id AND c->>'type'='skill_level'
+          AND NOT EXISTS (SELECT 1 FROM user_titles u WHERE u.title_id=t.id AND u.user_id=t.user_id)
+    )`).Scan(&users)
+	if err != nil {
+		return err
+	}
+	for _, user := range users {
+		err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "account:"+user); err != nil {
+				return err
+			}
+			return ReconcileTitles(ctx, tx, user, apiutil.ID())
+		})
+		if err != nil {
+			return err
 		}
 	}
 	return nil

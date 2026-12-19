@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"skillatlas/internal/achievement/conditions"
+	"skillatlas/internal/growth"
 	"skillatlas/internal/skill"
 )
 
@@ -17,11 +18,12 @@ func Evaluate(ctx context.Context, q skill.Queryer, user string, set conditions.
 		args := []any{user}
 		switch c.Type {
 		case "skill_level":
-			table = "growth_events"
-			where = "user_id=$1 AND skill_id=$2"
-			args = append(args, *c.SkillID)
-			aggregate = "(1+floor(COALESCE(sum(delta_xp),0)/60))::bigint"
-			source = "growth_event"
+			level, ids, truncated, err := growth.LevelEvidence(ctx, q, user, *c.SkillID)
+			if err != nil {
+				return conditions.Evaluation{}, err
+			}
+			facts = append(facts, conditions.Fact{Current: level, SourceIDs: ids, SourceType: "growth_event", Truncated: truncated})
+			continue
 		case "focus_minutes":
 			table = "focus_sessions"
 			where = "user_id=$1 AND skill_id=$2 AND source='timer' AND invalidated_at IS NULL"

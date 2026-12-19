@@ -14,7 +14,10 @@ import (
 	"skillatlas/internal/auth"
 )
 
-type Service struct{ DB *pgxpool.Pool }
+type Service struct {
+	DB              *pgxpool.Pool
+	ReconcileTitles func(context.Context, pgx.Tx, string, string) error
+}
 type Queryer interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }

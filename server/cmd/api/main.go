@@ -14,6 +14,7 @@ import (
 	"time"
 	_ "time/tzdata"
 
+	"skillatlas/internal/achievement/state"
 	"skillatlas/internal/config"
 	"skillatlas/internal/httpapi"
 	"skillatlas/internal/storage"
@@ -68,6 +69,10 @@ func main() {
 	defer pool.Close()
 	if err = storage.Migrate(startup, pool); err != nil {
 		slog.Error("数据库迁移失败", "error", err)
+		os.Exit(1)
+	}
+	if err = state.ReconcileInheritedTitles(startup, pool); err != nil {
+		slog.Error("历史技能贡献的称号检查失败", "error", err)
 		os.Exit(1)
 	}
 	cancel()

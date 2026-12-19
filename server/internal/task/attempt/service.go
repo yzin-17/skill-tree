@@ -106,6 +106,13 @@ func (s *Service) conclude(w http.ResponseWriter, r *http.Request) {
 			return nil, err
 		}
 		progress := []growth.Progress{}
+		var previous growth.Snapshot
+		if input.Result == "success" {
+			previous, err = growth.Load(ctx, tx, user.ID)
+			if err != nil {
+				return nil, err
+			}
+		}
 		ids := []string{}
 		for _, binding := range current.Skills {
 			ids = append(ids, binding.SkillID)
@@ -113,10 +120,6 @@ func (s *Service) conclude(w http.ResponseWriter, r *http.Request) {
 				return nil, err
 			}
 			if input.Result == "success" {
-				before, err := growth.Read(ctx, tx, user.ID, binding.SkillID)
-				if err != nil {
-					return nil, err
-				}
 				xp := binding.RewardLevels * 60
 				event, err := growth.Record(ctx, tx, user.ID, binding.SkillID, "task_success", input.ID, xp, "任务成功奖励", nil)
 				if err != nil {
@@ -125,7 +128,19 @@ func (s *Service) conclude(w http.ResponseWriter, r *http.Request) {
 				if _, err = tx.Exec(ctx, `INSERT INTO task_rewards(id,user_id,attempt_id,skill_id,reward_levels_snapshot,xp_amount,growth_event_id) VALUES($1,$2,$3,$4,$5,$6,$7)`, apiutil.ID(), user.ID, input.ID, binding.SkillID, binding.RewardLevels, xp, event); err != nil {
 					return nil, err
 				}
-				after, err := growth.Read(ctx, tx, user.ID, binding.SkillID)
+			}
+		}
+		if input.Result == "success" {
+			latest, err := growth.Load(ctx, tx, user.ID)
+			if err != nil {
+				return nil, err
+			}
+			for _, skillID := range ids {
+				before, err := previous.Get(skillID)
+				if err != nil {
+					return nil, err
+				}
+				after, err := latest.Get(skillID)
 				if err != nil {
 					return nil, err
 				}

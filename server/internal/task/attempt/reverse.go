@@ -81,11 +81,19 @@ func (s *Service) reverse(w http.ResponseWriter, r *http.Request) {
 			if _, err = growth.Record(ctx, tx, user.ID, reward.SkillID, "reversal", id, -reward.XPAmount, "撤销任务成功奖励", &reward.GrowthEventID); err != nil {
 				return nil, err
 			}
-			p, err := growth.Read(ctx, tx, user.ID, reward.SkillID)
+		}
+		if len(rewardRows) > 0 {
+			latest, err := growth.Load(ctx, tx, user.ID)
 			if err != nil {
 				return nil, err
 			}
-			progress = append(progress, p)
+			for _, reward := range rewardRows {
+				p, err := latest.Get(reward.SkillID)
+				if err != nil {
+					return nil, err
+				}
+				progress = append(progress, p)
+			}
 		}
 		if _, err = tx.Exec(ctx, `UPDATE task_attempts SET reversed_at=$1 WHERE id=$2 AND user_id=$3`, reversal.CreatedAt, id, user.ID); err != nil {
 			return nil, err

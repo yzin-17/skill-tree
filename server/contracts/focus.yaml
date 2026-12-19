@@ -1,7 +1,7 @@
 {
   "contract": "C-FOCUS",
-  "version": 1,
-  "date": "2026-10-29",
+  "version": 2,
+  "date": "2026-12-19",
   "description": "最终会话由客户端以开始时持久化的 UUID 上传；单会话只属于一个主技能，时间 XP 在同技能累计秒数上取整。",
   "routes": {
     "POST /v1/focus-sessions": "FocusInput；返回 session、awarded_xp、settled_progress；同 ID 原始内容重放返回相同结算快照",
@@ -37,6 +37,7 @@
     "wall_clock": "计时器按单调时钟提交有效秒数，墙上时钟调整不改变 XP；开始/结束均保留实际源时间，允许计时器结束时间早于开始并以 clock_adjusted 标记；补录区间必须有序且容纳有效秒数",
     "ownership": "技能、任务均属于当前账号；已归档但属于本人的历史会话仍可上传，选择器只展示未归档对象",
     "rounding": "时间 XP = floor(累计有效秒数/60)，本次 XP 为新增前后之差；任务奖励另记",
+    "inheritance": "当前总经验 = time_xp + task_bonus_xp + inherited_xp。子孙技能的有效时间 XP 按当前同树父子路径逐级减半，接收方合计后向下取整。包含历史、补录和已归档技能。任务奖励和撤销、前置、关联均不传递。时长、统计与原始经验流水只计直接来源，历史结算快照保持原值。",
     "level": "1+floor(total_xp/60)，xp_current=total_xp%60，xp_required=60；前置为软提示，不阻止发 XP",
     "manual": "补录发时间 XP，来源透明；真实专注成就只统计 timer",
     "replay": "相同原始内容不新增会话/成长/事件，内容冲突 409，跨账号 ID/关联 404；后续重绑不使旧上传请求重复发 XP",
@@ -48,6 +49,7 @@
     "total_focus_seconds",
     "time_xp",
     "task_bonus_xp",
+    "inherited_xp",
     "total_xp",
     "level",
     "xp_current",
@@ -75,6 +77,14 @@
         "total_xp": 70,
         "level": 2,
         "xp_current": 10
+      },
+      {
+        "time_xp": 30,
+        "task_bonus_xp": 60,
+        "inherited_xp": 30,
+        "total_xp": 120,
+        "level": 3,
+        "xp_current": 0
       }
     ]
   }

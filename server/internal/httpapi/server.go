@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"skillatlas/internal/achievement/career"
+	"skillatlas/internal/achievement/state"
 	"skillatlas/internal/achievement/title"
 	"skillatlas/internal/activity"
 	"skillatlas/internal/auth"
@@ -34,7 +35,7 @@ func New(pool *pgxpool.Pool) *Server {
 	s.Auth = auth.New(pool)
 	s.Auth.Register(s.Mux)
 	(&activity.Service{DB: pool}).Register(s.Mux, s.Auth)
-	(&skill.Service{DB: pool}).Register(s.Mux, s.Auth)
+	(&skill.Service{DB: pool, ReconcileTitles: state.ReconcileTitles}).Register(s.Mux, s.Auth)
 	(&link.Service{DB: pool}).Register(s.Mux, s.Auth)
 	(&task.Service{DB: pool}).Register(s.Mux, s.Auth)
 	(&attempt.Service{DB: pool}).Register(s.Mux, s.Auth)

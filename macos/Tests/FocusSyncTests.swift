@@ -55,7 +55,7 @@ private actor ControlledFocusRemote: FocusRemote {
     }
     private func makeProgress(skill: String, seconds: Int) -> SkillProgress {
         let xp = Int64(seconds / 60)
-        return SkillProgress(skillId: skill, totalFocusSeconds: Int64(seconds), timeXp: xp, taskBonusXp: 0, totalXp: xp, level: 1 + xp / 60, xpCurrent: xp % 60, xpRequired: 60, unlocked: true, missingPrerequisites: [])
+        return SkillProgress(skillId: skill, totalFocusSeconds: Int64(seconds), timeXp: xp, taskBonusXp: 0, inheritedXp: 0, totalXp: xp, level: 1 + xp / 60, xpCurrent: xp % 60, xpRequired: 60, unlocked: true, missingPrerequisites: [])
     }
 }
 

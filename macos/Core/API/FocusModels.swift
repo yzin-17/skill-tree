@@ -72,6 +72,8 @@ public struct SkillProgress: Codable, Sendable, Equatable, Identifiable {
     public let totalFocusSeconds: Int64
     public let timeXp: Int64
     public let taskBonusXp: Int64
+    // 旧版离线缓存和历史结算快照没有此字段。
+    public let inheritedXp: Int64?
     public let totalXp: Int64
     public let level: Int64
     public let xpCurrent: Int64

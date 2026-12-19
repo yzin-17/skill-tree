@@ -20,6 +20,7 @@ func TestFocusContract(t *testing.T) {
 			Levels  []struct {
 				TimeXP      int64 `json:"time_xp"`
 				TaskBonusXP int64 `json:"task_bonus_xp"`
+				InheritedXP int64 `json:"inherited_xp"`
 				TotalXP     int64 `json:"total_xp"`
 				Level       int64
 				XPCurrent   int64 `json:"xp_current"`
@@ -35,7 +36,7 @@ func TestFocusContract(t *testing.T) {
 		}
 	}
 	for _, x := range c.Fixtures.Levels {
-		p := growth.Calculate("", 2400, x.TimeXP, x.TaskBonusXP)
+		p := growth.Calculate("", 2400, x.TimeXP, x.TaskBonusXP, x.InheritedXP)
 		if p.TotalXP != x.TotalXP || p.Level != x.Level || p.XPCurrent != x.XPCurrent {
 			t.Fatal("等级公式错误")
 		}

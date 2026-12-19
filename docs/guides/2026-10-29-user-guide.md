@@ -1,7 +1,7 @@
 # Skill Atlas 使用说明
 
-> 首次创建：2026-10-29；最近更新：2026-11-10。
-> 适用版本：0.1.0（构建 26），本机 macOS 原生应用与 Docker 后端。当前应用图标见[图标验收](../reviews/2026-10-31-app-icon.md)。最新操作依据：[后端地址验收](../tasks/backend-address/evidence/2026-10-30-implementation.md)、[界面精简验收](../reviews/2026-10-30-ui-labels.md)、[星图工具栏验收](../reviews/2026-10-30-skill-toolbar.md)、[图钉交互验收](../reviews/2026-10-30-task-pin.md)、[月历原生验收](../tasks/activity-calendar/evidence/2026-10-30-implementation.md)及[手动登录验收](../tasks/optional-login/evidence/2026-10-30-implementation.md)；既有行为见[首版原生验收](../archive/tasks/skill-atlas-v1/evidence/2026-10-29-native-ui.md)、[成长路径复验](../tasks/growth-paths/evidence/2026-10-30-implementation.md)及[全界面文案复验](../tasks/ui-copy-cleanup/evidence/2026-10-30-implementation.md)。安装、更新和数据位置见 [本机运行说明](2026-10-29-local-operation.md)。
+> 首次创建：2026-10-29；最近更新：2026-12-19。
+> 适用版本：0.1.3（构建 29），本机 macOS 原生应用与 Docker 后端。当前应用图标见[图标验收](../reviews/2026-10-31-app-icon.md)。最新操作依据：[后端地址验收](../tasks/backend-address/evidence/2026-10-30-implementation.md)、[界面精简验收](../reviews/2026-10-30-ui-labels.md)、[星图工具栏验收](../reviews/2026-10-30-skill-toolbar.md)、[图钉交互验收](../reviews/2026-10-30-task-pin.md)、[月历原生验收](../tasks/activity-calendar/evidence/2026-10-30-implementation.md)及[手动登录验收](../tasks/optional-login/evidence/2026-10-30-implementation.md)；既有行为见[首版原生验收](../archive/tasks/skill-atlas-v1/evidence/2026-10-29-native-ui.md)、[成长路径复验](../tasks/growth-paths/evidence/2026-10-30-implementation.md)及[全界面文案复验](../tasks/ui-copy-cleanup/evidence/2026-10-30-implementation.md)。安装、更新和数据位置见 [本机运行说明](2026-10-29-local-operation.md)。
 
 ## 开始使用
 
@@ -33,7 +33,7 @@
 
 工作台、任务列表和任务详情的图钉均可直接点击切换置顶状态：空心表示未置顶，实心表示已置顶。悬停可查看操作名称；保存期间及离线时按钮不可用。
 
-任务可以关联多次专注。每条专注只选择一个主技能，时间 XP 只给该技能；成功奖励可以发给任务绑定的多个技能。
+任务可以关联多次专注。每条专注只选择一个主技能，时长和直接时间 XP 记在主技能上；成功奖励可以发给任务绑定的多个技能。
 
 结果需要手动确认。失败时填写原因，已积累的时间和时间 XP 保留，不发成功奖励；点击重试会开启下一次尝试并保留之前的失败。成功率按未撤销的成功与失败次数计算，没有有效尝试时显示“暂无数据”。取消任务不会新增成功或失败尝试。
 
@@ -62,6 +62,10 @@
 “手动补录”需要选择主技能，填写开始/结束时间、有效分钟/秒数及备注；有效时长必须为正数且不超过所填区间。补录明确标为“手动补录”，可获得时间 XP，但不计入阶段/称号条件要求的真实计时时长。
 
 技能从 Lv.1 开始，每 60 XP 升 1 级。时间 XP 按同一技能累计有效秒数除以 60 后取整，零散余秒会继续累计；不会每条记录分别丢掉不足一分钟的部分。界面正在计时或等待上传时显示预估，收到服务端结果后才显示“已确认”。
+
+子技能的专注经验每向上一级传递 50%。例如在「后端 → SQL → PostgreSQL」中，PostgreSQL 获得 60 XP，SQL 获得 30 XP，后端获得 15 XP。各分支的贡献加总后取整，小数保留到下次累计。技能详情分别显示直接专注、任务奖励和子技能贡献。任务奖励及其撤销不传递，前置和普通关联不传递经验。
+
+已有专注、补录和归档技能的时间经验都按当前层级计算。移动技能时，历史贡献随整个分支移动，原父级可能降级。前置和成就的等级条件使用调整后的等级。统计只累计直接获得的经验和实际投入的时长，历史结算记录保持原值。
 
 历史记录可打开来源，也可更改关联任务。重新关联只改变任务汇总，不改变主技能或重复发放 XP。
 

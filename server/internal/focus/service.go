@@ -95,7 +95,11 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
 				return nil, err
 			}
 		}
-		before, err := growth.Read(ctx, tx, user.ID, input.SkillID)
+		previous, err := growth.Load(ctx, tx, user.ID)
+		if err != nil {
+			return nil, err
+		}
+		before, err := previous.Get(input.SkillID)
 		if err != nil {
 			return nil, err
 		}
@@ -111,7 +115,11 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
 		if _, err = growth.Record(ctx, tx, user.ID, input.SkillID, "focus_accrual", input.ID, awarded, "专注时间经验", nil); err != nil {
 			return nil, err
 		}
-		after, err := growth.Read(ctx, tx, user.ID, input.SkillID)
+		latest, err := growth.Load(ctx, tx, user.ID)
+		if err != nil {
+			return nil, err
+		}
+		after, err := latest.Get(input.SkillID)
 		if err != nil {
 			return nil, err
 		}
@@ -124,8 +132,14 @@ func (s *Service) upload(w http.ResponseWriter, r *http.Request) {
 		if err = activity.Append(ctx, tx, event); err != nil {
 			return nil, err
 		}
-		if err = growth.LevelUp(ctx, tx, user.ID, input.ID, before, after); err != nil {
-			return nil, err
+		for _, current := range latest.Items {
+			old, err := previous.Get(current.SkillID)
+			if err != nil {
+				return nil, err
+			}
+			if err = growth.LevelUp(ctx, tx, user.ID, input.ID, old, current); err != nil {
+				return nil, err
+			}
 		}
 		if err = state.ReconcileTitles(ctx, tx, user.ID, input.ID); err != nil {
 			return nil, err

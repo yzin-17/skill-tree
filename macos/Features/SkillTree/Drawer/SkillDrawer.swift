@@ -31,7 +31,11 @@ struct SkillDrawer: View {
                         VStack(alignment: .leading, spacing: 10) {
                             ProgressView(value: Double(progress.xpCurrent), total: Double(progress.xpRequired)).tint(AtlasTheme.growth)
                             Text("\(progress.xpCurrent) / \(progress.xpRequired) XP · 累计 \(progress.totalXp) XP").font(.caption).foregroundStyle(AtlasTheme.muted)
-                            Text("时间 \(progress.timeXp) XP · 任务奖励 \(progress.taskBonusXp) XP").font(.caption).foregroundStyle(AtlasTheme.muted)
+                            Text("直接专注 \(progress.timeXp) XP · 任务奖励 \(progress.taskBonusXp) XP").font(.caption).foregroundStyle(AtlasTheme.muted)
+                            if let contribution = progress.inheritedXp, contribution > 0 || store.library.skills.contains(where: { $0.parentSkillId == skill.id }) {
+                                Text("子技能贡献 \(contribution) XP").font(.caption).foregroundStyle(AtlasTheme.muted)
+                                    .help("子技能的专注经验每向上传递一级减半，汇总后取整。任务奖励和时长不传递。")
+                            }
                             Text("累计投入 \(AtlasFormat.duration(progress.totalFocusSeconds))").font(.callout)
                         }
                         if !progress.unlocked {

@@ -13,7 +13,7 @@
     "history": "职业及称号历史按账号与日期显示，history_scope=account；技能/树筛选只影响投入/成长/尝试指标，不隐藏账号成就历史。",
     "sources": "区间及各桶返回 focus_ids/growth_ids/attempt_ids/retry_ids，可通过原始详情和活动来源下钻；撤销尝试仍可从历史查看，但不进入有效尝试来源。"
   },
-  "output": "timezone/from/to/bucket/all_time/totals/series/skills/sources/career_history/title_history/history_scope；空窗口补零桶；成功率零分母为 null。技能投入分项按主技能，XP 按受益技能；多技能尝试在各技能中可出现，全局只计一次。",
+  "output": "timezone/from/to/bucket/all_time/totals/series/skills/sources/career_history/title_history/history_scope；空窗口补零桶；成功率零分母为 null。技能投入分项按主技能，XP 只按直接获得经验的技能统计，子技能贡献只参与技能进度与等级计算；多技能尝试在各技能中可出现，全局只计一次。",
   "fixtures": [
     {
       "timezone": "Asia/Shanghai",

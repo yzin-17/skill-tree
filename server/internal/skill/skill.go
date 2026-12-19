@@ -179,6 +179,12 @@ func (s *Service) editSkill(w http.ResponseWriter, r *http.Request) {
 		if err = activity.Append(ctx, tx, activity.ServerEvent(user.ID, "skill.updated", "skill", id, fmt.Sprintf("skill:%s:v%d", id, input.Version+1), "更新技能「"+input.Name+"」", id)); err != nil {
 			return nil, err
 		}
+		old, next := existing.ParentSkillID, input.ParentSkillID
+		if (old == nil) != (next == nil) || (old != nil && next != nil && *old != *next) {
+			if err = s.ReconcileTitles(ctx, tx, user.ID, apiutil.ID()); err != nil {
+				return nil, err
+			}
+		}
 		return ByID(ctx, tx, user.ID, id)
 	})
 }
