@@ -1,5 +1,13 @@
 import SwiftUI
 
+private enum NodeMetrics {
+    static let width: CGFloat = 184
+    static let height: CGFloat = 140
+    static let padding: CGFloat = 8
+    static let diameter: CGFloat = 60
+    static let iconOffset = padding + diameter / 2 - height / 2
+}
+
 struct GraphViewport {
     var scale: CGFloat = 1
     var offset = CGSize.zero
@@ -26,16 +34,35 @@ struct SkillGraphCanvas: View {
             ZStack {
                 AtlasTheme.ground
                 Canvas { context, size in
-                    func point(_ id: String) -> CGPoint? { model.positions[id].map { graphScreen($0, size: size, scale: scale, model: model, offset: offset) } }
+                    func point(_ id: String) -> CGPoint? {
+                        guard let position = model.positions[id] else { return nil }
+                        var center = graphScreen(position, size: size, scale: scale, model: model, offset: offset)
+                        center.y += NodeMetrics.iconOffset * scale
+                        return center
+                    }
                     func edge(_ a: String, _ b: String, color: Color, dash: [CGFloat], arrow: Bool) {
-                        guard let start = point(a), let end = point(b) else { return }
+                        guard let start = point(a), let end = point(b), start != end else { return }
                         var path = Path(); path.move(to: start)
-                        let dx = max(50 * scale, abs(end.x - start.x) * 0.45)
-                        path.addCurve(to: end, control1: .init(x: start.x + dx, y: start.y), control2: .init(x: end.x - dx, y: end.y))
+                        let center: CGPoint
+                        let angle: CGFloat
+                        if start.x == end.x {
+                            // 同列前置和关联从右侧绕过名称与等级，箭头沿竖线指向目标。
+                            let side = start.x + (NodeMetrics.width / 2 + 14) * scale
+                            let top = CGPoint(x: side, y: start.y)
+                            let bottom = CGPoint(x: side, y: end.y)
+                            path.addArc(tangent1End: top, tangent2End: bottom, radius: 24 * scale)
+                            path.addArc(tangent1End: bottom, tangent2End: end, radius: 24 * scale)
+                            path.addLine(to: end)
+                            center = CGPoint(x: side, y: (start.y + end.y) / 2)
+                            angle = end.y > start.y ? .pi / 2 : -.pi / 2
+                        } else {
+                            let dx = (end.x - start.x) * 0.45
+                            path.addCurve(to: end, control1: .init(x: start.x + dx, y: start.y), control2: .init(x: end.x - dx, y: end.y))
+                            center = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
+                            angle = atan2(end.y - start.y, end.x - start.x - dx)
+                        }
                         context.stroke(path, with: .color(color), style: .init(lineWidth: 1.2, dash: dash))
                         if arrow {
-                            let center = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
-                            let angle = atan2(end.y - start.y, end.x - start.x - dx)
                             var head = Path()
                             head.move(to: CGPoint(x: center.x - 7 * cos(angle - 0.5), y: center.y - 7 * sin(angle - 0.5)))
                             head.addLine(to: center)
@@ -43,7 +70,7 @@ struct SkillGraphCanvas: View {
                             context.stroke(head, with: .color(color), lineWidth: 1.4)
                         }
                     }
-                    for skill in skills { if let parent = skill.parentSkillId { edge(parent, skill.id, color: .white.opacity(0.22), dash: [], arrow: false) } }
+                    for branch in model.edges { edge(branch.parent, branch.child, color: .white.opacity(0.22), dash: [], arrow: false) }
                     for link in links {
                         edge(link.linkType == .prerequisite ? link.toSkillId : link.fromSkillId, link.linkType == .prerequisite ? link.fromSkillId : link.toSkillId, color: link.linkType == .prerequisite ? AtlasTheme.growth.opacity(0.65) : .white.opacity(0.35), dash: link.linkType == .prerequisite ? [7, 5] : [2, 6], arrow: link.linkType == .prerequisite)
                     }
@@ -51,7 +78,7 @@ struct SkillGraphCanvas: View {
                 ForEach(skills) { skill in
                     if let point = model.positions[skill.id] {
                         SkillGraphNode(skill: skill, progress: progress.first { $0.skillId == skill.id }, selected: selected == skill.id) { select(skill.id) }
-                            .frame(width: 184, height: 140).scaleEffect(scale)
+                            .frame(width: NodeMetrics.width, height: NodeMetrics.height, alignment: .top).scaleEffect(scale)
                             .position(graphScreen(point, size: geometry.size, scale: scale, model: model, offset: offset))
                     }
                 }
@@ -121,9 +148,9 @@ private struct SkillGraphNode: View {
                 ZStack(alignment: .bottomTrailing) {
                     ZStack {
                         Circle().fill(AtlasTheme.surface).frame(width: 56, height: 56)
-                        Circle().stroke(AtlasTheme.raised, lineWidth: 3).frame(width: 60, height: 60)
+                        Circle().stroke(AtlasTheme.raised, lineWidth: 3).frame(width: NodeMetrics.diameter, height: NodeMetrics.diameter)
                         Circle().trim(from: 0, to: Double(progress?.xpCurrent ?? 0) / Double(max(1, progress?.xpRequired ?? 60)))
-                            .stroke(AtlasTheme.growth, style: .init(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90)).frame(width: 60, height: 60)
+                            .stroke(AtlasTheme.growth, style: .init(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90)).frame(width: NodeMetrics.diameter, height: NodeMetrics.diameter)
                         Image(systemName: SkillIcon.find(skill.iconKey).symbol).font(.system(size: 23, weight: .light)).foregroundStyle(locked ? AtlasTheme.muted : .white)
                     }
                     if locked { Image(systemName: "lock.open").font(.system(size: 10)).padding(4).background(AtlasTheme.ground, in: Circle()).foregroundStyle(AtlasTheme.muted) }
@@ -131,7 +158,7 @@ private struct SkillGraphNode: View {
                 Text(skill.name).font(.system(size: 13, weight: selected ? .semibold : .medium)).lineLimit(1)
                 Text(skill.archivedAt != nil ? "已归档" : "Lv.\(progress?.level ?? 1) · 可练习").font(.system(size: 11)).foregroundStyle((progress?.level ?? 1) > 1 ? AtlasTheme.growth : AtlasTheme.muted)
                 if locked { Text("前置条件未满足").font(.system(size: 11)).foregroundStyle(AtlasTheme.muted) }
-            }.frame(maxWidth: .infinity).padding(8).background(selected || hovering ? AtlasTheme.raised.opacity(0.55) : .clear, in: RoundedRectangle(cornerRadius: 12))
+            }.frame(maxWidth: .infinity).padding(NodeMetrics.padding).background(selected || hovering ? AtlasTheme.raised.opacity(0.55) : .clear, in: RoundedRectangle(cornerRadius: 12))
         }.buttonStyle(.plain).onHover { hovering = $0 }.help(prerequisiteHint.isEmpty ? "\(skill.name) · 点击查看详情" : "\(skill.name) · 可继续专注\n\(prerequisiteHint)")
             .overlay(alignment: .topTrailing) { if levelGain > 0 { Text("+\(levelGain) 级").font(.caption.weight(.medium)).foregroundStyle(AtlasTheme.growth).padding(4).background(AtlasTheme.ground).transition(.opacity) } }
             .onChange(of: progress?.level) { old, new in
