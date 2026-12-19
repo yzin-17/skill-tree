@@ -80,20 +80,20 @@ def get_release(repository, tag):
 def release_notes(metadata, repository, marker):
     return f"""Skill Atlas {metadata['version']}
 
-macOS 原生个人成长工具，支持技能星图、任务结算、专注计时、经验等级和成长日志月历。
+## 技能星图和经验
 
-本次更新：
+- 同一父技能下的分支连续排列，父节点与子节点居中对齐。同列的前置和关联线绕开名称与等级。
+- 每一级父技能获得下级专注经验的 50%，贡献汇总后取整。已有专注和补录同样生效。任务奖励和时长保持独立。
+- 技能详情单独显示子技能贡献。移动分支时，历史贡献随分支转移，原父级可能降级。
+- 增加专注阶段确认提醒，改善菜单栏计时显示的稳定性。
 
-- 本机与局域网 HTTPS 入口统一由私有 CA 自动签发、续期证书。
-- 客户端内置信任根 CA，服务端叶证书轮换后无需重新安装客户端。
-- 提供公开根证书下载地址 `http://<后端主机名>:8081/root.crt`，便于其他设备首次接入。
+## 升级与安装
 
-安装要求与使用：
+经验传递由后端计算。自托管用户请同步更新到 [本版服务端源码](https://github.com/{repository}/tree/{metadata['tag']})，按[本机运行说明](https://github.com/{repository}/blob/{metadata['tag']}/docs/guides/2026-10-29-local-operation.md) 更新服务。历史经验自动计入，无需重新录入。
 
-- macOS {metadata['minimum_macos']} 及以上，通用安装包同时支持 Apple Silicon 与 Intel。
-- 下载 DMG 后将 Skill Atlas 拖到 Applications；也可解压 ZIP 使用。
-- 后端独立运行，可在登录页或设置中手动配置 HTTPS 地址；本版默认连接配置包含当前本机 Docker 后端的公开根 CA，叶证书续期无需更新发布配置。
-- 本版采用 ad hoc 临时签名，尚未经过 Apple 公证；首次打开如被系统阻止，请在系统设置的隐私与安全性中处理。
+- 支持 macOS {metadata['minimum_macos']} 及以上的 Apple Silicon 和 Intel 设备。
+- 打开 DMG 后将 Skill Atlas 拖入 Applications，也可以直接解压 ZIP。在登录页或设置中配置 HTTPS 后端地址。
+- 应用采用 ad hoc 临时签名，尚未经过 Apple 公证。首次打开时 macOS 可能提示安全限制。
 - 将两个安装包、构建信息和 SHA256SUMS 放在同一目录，执行 `shasum -a 256 -c SHA256SUMS` 核对下载。
 
 [源码提交](https://github.com/{repository}/commit/{metadata['source_revision']}) · [CI 构建记录]({metadata['ci_run_url']})
